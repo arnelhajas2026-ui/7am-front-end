@@ -27,10 +27,10 @@ const clearResult = ref(null);
 async function clearTestData(){
   if (clearConfirm.value !== 'CLEAR') { error.value = 'I-type ang CLEAR para kumpirmahin.'; return; }
   const label = clearScope.value === 'everything'
-    ? 'LAHAT — transactions, master data, AT accounting (GL, Journal Entries, Opening Balances, Fixed Assets). Ire-reset ang period lock'
+    ? 'LAHAT — transactions, accounting entries, master data, AT Fixed Asset registry'
     : clearScope.value === 'all'
-      ? 'transactions AT master data (products, machines, customers, suppliers)'
-      : 'lahat ng test transactions';
+      ? 'transactions, accounting entries, AT master data (products, machines, customers, suppliers, employees)'
+      : 'lahat ng transactions at accounting entries (zero ang Trial Balance at Financial Statements)';
   if (!confirm(`Clear ${label}? Hindi na ito maibabalik. Ang Users, Settings, Chart of Accounts at Cost Centers ay mananatili.`)) return;
   clearing.value = true; error.value=''; clearResult.value=null;
   try {
@@ -225,13 +225,20 @@ onUnmounted(stopTgPoll);
           <div class="col-12 col-md-6">
             <label class="form-label">Ano ang bubura</label>
             <select v-model="clearScope" class="form-select">
-              <option value="transactions">Transactions lang (panatilihin ang products, machines, customers, suppliers)</option>
-              <option value="all">Lahat — transactions + master data</option>
-              <option value="everything">Everything incl. accounting — + GL, Journal Entries, Opening Balances, Fixed Assets (fully fresh)</option>
+              <option value="transactions">Transactions lang — panatilihin ang master data at Fixed Asset registry</option>
+              <option value="all">Transactions + master data</option>
+              <option value="everything">Everything — + Fixed Asset registry (fully fresh)</option>
             </select>
-            <p v-if="clearScope==='everything'" class="text-muted small mt-1 mb-0">
-              ⚠ Buburahin din ang buong General Ledger, lahat ng Journal Entries, Opening Balances, at Fixed Assets, at ire-reset ang period lock. Mananatili ang Chart of Accounts + Cost Centers (seeded), Users, at Settings.
+            <p class="text-muted small mt-1 mb-0" v-if="clearScope==='transactions'">
+              Buburahin: sales, purchases, transfers, inventory movements, expenses, quotations at sales orders, payments, stock/cash/cashless reconciliation, reimbursements, approvals, payroll (attendance, leaves, loans, runs, payslips, 13th month, remittances), <strong>lahat ng Journal Entries at Opening Balances</strong> — kaya zero na ang Trial Balance, FS, at Dashboard. Ang Fixed Assets ay mananatili pero ire-reset ang depreciation. Mananatili ang products, machines, customers, suppliers, employees.
             </p>
+            <p class="text-muted small mt-1 mb-0" v-else-if="clearScope==='all'">
+              Lahat ng nasa "Transactions lang" + buburahin ang products, machines, customers, suppliers, at employees (kasama ang sahod). Mananatili ang Fixed Assets (reset ang depreciation).
+            </p>
+            <p class="text-muted small mt-1 mb-0" v-else>
+              ⚠ Lahat ng nasa "Transactions + master data" + buburahin ang buong Fixed Asset registry.
+            </p>
+            <p class="small mt-1 mb-0"><strong>Hindi kailanman mabubura:</strong> Chart of Accounts, Cost Centers, Users/Riders, Settings, work schedules, at statutory/tax tables. Ire-reset din ang period lock.</p>
           </div>
           <div class="col-8 col-md-4"><label class="form-label">I-type ang CLEAR</label><input v-model="clearConfirm" class="form-control" placeholder="CLEAR" /></div>
           <div class="col-4 col-md-2"><button class="btn btn-danger7 w-100" :disabled="clearing || clearConfirm!=='CLEAR'" @click="clearTestData">{{ clearing ? 'Clearing…' : 'Clear' }}</button></div>
