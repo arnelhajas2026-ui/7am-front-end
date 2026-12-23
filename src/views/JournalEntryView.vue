@@ -134,7 +134,7 @@ async function park(){
   finally { saving.value=false; }
 }
 async function voidEntry(e){
-  if(!confirm(`Void ${e.ref}? Hindi na ito mabibilang sa General Ledger.`)) return;
+  if(!confirm(`Void ${e.ref}? Hindi na ito mabibilang sa General Ledger.`+(e.source?.type==='PURCHASE'?'\n\nPurchase ito — babawiin din ang stock sa Warehouse.':''))) return;
   try { await api.post(`/journal/${e._id}/void`); await load(); if(detail.value?._id===e._id) detail.value=null; }
   catch(err){ error.value = err.response?.data?.message || 'Could not void.'; }
 }
@@ -144,7 +144,8 @@ async function restoreEntry(e){
   catch(err){ error.value = err.response?.data?.message || 'Could not restore.'; }
 }
 async function reverseEntry(e){
-  if(!confirm(`I-reverse ang ${e.ref}? Gagawa ng kabaligtarang entry (Dr↔Cr) at awtomatikong mag-ne-net ang GL/AR/AP/financials.`)) return;
+  const isPur = e.source?.type==='PURCHASE';
+  if(!confirm(`I-reverse ang ${e.ref}? Gagawa ng kabaligtarang entry (Dr↔Cr) at awtomatikong mag-ne-net ang GL/AR/AP/financials.`+(isPur?'\n\nPurchase ito — babawiin din ang stock sa Warehouse at mamarkahang REVERSED ang purchase.':''))) return;
   try { await api.post(`/journal/${e._id}/reverse`); await load(); if(detail.value?._id===e._id) detail.value=null; }
   catch(err){ error.value = err.response?.data?.message || 'Could not reverse.'; }
 }

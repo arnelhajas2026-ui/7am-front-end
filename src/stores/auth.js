@@ -1,6 +1,14 @@
 import { defineStore } from 'pinia';
 import api from '../services/api.js';
 
+// Basahin ang "exp" ng JWT (segundo). Kung sira o walang exp, ituring na hindi expired.
+function tokenExpired(token) {
+  try {
+    const payload = JSON.parse(atob(token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')));
+    return payload.exp ? payload.exp * 1000 <= Date.now() : false;
+  } catch { return false; }
+}
+
 export const useAuthStore = defineStore('auth', {
   state: () => ({
     token: localStorage.getItem('token') || null,
@@ -14,6 +22,11 @@ export const useAuthStore = defineStore('auth', {
     impersonating: (s) => !!s.superToken,
   },
   actions: {
+    // Tawagin bago bawat navigation: kapag expired na ang token, mag-logout agad.
+    ensureValidSession() {
+      if (this.token && tokenExpired(this.token)) this.logout();
+      return !!this.token;
+    },
     async login(username, password) {
       const { data } = await api.post('/auth/login', { username, password });
       this.token = data.token;

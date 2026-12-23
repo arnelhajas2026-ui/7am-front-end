@@ -138,6 +138,7 @@ function canAccessModule(auth, module) {
 
 router.beforeEach((to) => {
   const auth = useAuthStore();
+  auth.ensureValidSession(); // expired na token (hal. kinabukasan) → diretso sa login
   const isRider = auth.user?.role === 'RIDER';
   if (to.meta.requiresAuth && !auth.isLoggedIn) return { name: 'login' };
 

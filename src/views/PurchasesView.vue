@@ -68,7 +68,8 @@ function removeItem(i){ form.value.items.splice(i,1); }
 function reset(){ form.value = { supplier:'', reference:'', date:today(), dueDate:plus30(today()), paymentMethod:'CREDIT', items:[], attachments:[] }; showForm.value=false; }
 const total = computed(()=> form.value.items.reduce((s,i)=> s + Number(i.quantity||0)*Number(i.unitCost||0), 0));
 const peso = (n)=> '₱'+Number(n||0).toLocaleString('en-PH',{minimumFractionDigits:2, maximumFractionDigits:2});
-const balOf = (p)=> Number(p.total||0) - Number(p.amountPaid||0);
+const isReversed = (p)=> ['REVERSED','VOID'].includes(p?.status);
+const balOf = (p)=> isReversed(p) ? 0 : Number(p.total||0) - Number(p.amountPaid||0);
 const methodLabel = (m)=> m==='CASH' ? 'Cash (paid)' : m==='BANK' ? 'Bank (paid)' : m==='CREDIT_CARD' ? 'Credit Card' : 'Accounts Payable';
 
 async function load(){
@@ -187,6 +188,7 @@ onMounted(async ()=>{ await load(); await loadAlerts(); });
         <div>
           <h5 class="mb-0" style="font-family:var(--font-display)">{{ selected.supplier?.name || 'No supplier' }}</h5>
           <div class="text-muted small">{{ fmtDate(selected.date) }}<span v-if="selected.dueDate"> · Due: {{ fmtDate(selected.dueDate) }}</span><span v-if="selected.reference"> · Ref: {{ selected.reference }}</span></div>
+          <div v-if="isReversed(selected)" class="alert alert-warning py-1 px-2 small mt-2 mb-0">Na-{{ selected.status==='VOID' ? 'void' : 'reverse' }} ang journal entry ng purchase na ito — binawi na ang stock at wala na itong payable.</div>
         </div>
         <button class="btn btn-ghost btn-sm" @click="closeView">Close</button>
       </div>
@@ -285,7 +287,7 @@ onMounted(async ()=>{ await load(); await loadAlerts(); });
     <div v-if="loading" class="text-muted">Loading…</div>
     <div v-else-if="!purchases.length" class="card"><div class="card-body text-muted text-center py-4">No purchases yet.</div></div>
 
-    <div v-for="p in purchases" :key="p._id" class="card mb-2" style="cursor:pointer" @click="viewPurchase(p)"><div class="card-body">
+    <div v-for="p in purchases" :key="p._id" class="card mb-2" :style="{cursor:'pointer', opacity: isReversed(p) ? .6 : 1}" @click="viewPurchase(p)"><div class="card-body">
       <div class="d-flex justify-content-between align-items-center">
         <div><div class="fw-semibold" style="font-family:var(--font-display)">{{ p.supplier?.name || 'No supplier' }}
           <span class="text-muted small ms-1">{{ p.reference }}</span>
@@ -293,7 +295,8 @@ onMounted(async ()=>{ await load(); await loadAlerts(); });
           <div class="text-muted small">{{ fmtDate(p.date) }} · {{ p.items.length }} item<span v-if="p.items.length>1">s</span> · {{ methodLabel(p.paymentMethod) }}</div></div>
         <div class="text-end">
           <div class="fw-bold numeric">{{ peso(p.total) }}</div>
-          <span v-if="balOf(p)>0" class="pill warn">payable {{ peso(balOf(p)) }}</span>
+          <span v-if="isReversed(p)" class="pill bad">{{ p.status==='VOID' ? 'voided' : 'reversed' }}</span>
+          <span v-else-if="balOf(p)>0" class="pill warn">payable {{ peso(balOf(p)) }}</span>
           <span v-else class="pill ok">settled</span>
         </div>
       </div>
@@ -304,6 +307,7 @@ onMounted(async ()=>{ await load(); await loadAlerts(); });
 <style scoped>
 .pill { font-size:.7rem; font-weight:700; padding:.15rem .5rem; border-radius:999px; background:#EAF0F8; color:var(--ink-2); }
 .pill.ok { background:#E5F6EC; color:var(--good); }
+.pill.bad { background:#FCE8E8; color:var(--bad); }
 .pill.warn { background:#FDECEC; color:var(--bad); }
 .tile.sm { background:var(--surface); border:1px solid var(--line); border-radius:12px; padding:.5rem .7rem; }
 .tile.sm .tlabel { font-size:.66rem; font-weight:700; letter-spacing:.03em; text-transform:uppercase; color:var(--muted); }

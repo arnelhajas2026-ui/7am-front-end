@@ -17,9 +17,14 @@ api.interceptors.request.use((config) => {
 api.interceptors.response.use(
   (res) => res,
   (err) => {
-    if (err.response?.status === 401) {
+    // Hindi kasama ang mismong login (maling password = 401 din, dapat manatili sa form).
+    if (err.response?.status === 401 && !String(err.config?.url || '').includes('/auth/login')) {
       const auth = useAuthStore();
       auth.logout();
+      // Ilipat agad sa login para hindi maiwan sa blangkong page (dynamic import = iwas circular).
+      import('../router/index.js').then(({ default: router }) => {
+        if (router.currentRoute.value.name !== 'login') router.replace({ name: 'login' });
+      });
     }
     return Promise.reject(err);
   }
